@@ -102,9 +102,16 @@ class Client:
                              algorithm='HS256')
         return encoded
 
-    def decode_jwt(self, secret, token):
+    def decode_jwt(self, secret, token, audience=None):
         try:
-            ca = jwt.decode(token, base64.b64decode(secret), algorithm='HS256')
+            decode_kwargs = {"algorithms": ["HS256"]}
+            if audience is not None:
+                decode_kwargs["audience"] = audience
+            elif self.auth:
+                unverified = jwt.decode(token, options={"verify_signature": False})
+                if "aud" in unverified:
+                    decode_kwargs["audience"] = self.auth[0]
+            ca = jwt.decode(token, base64.b64decode(secret), **decode_kwargs)
             return ca.get('userAuthorizationId'), ca.get('referenceId')
         except Exception as e:
             print("JWT Signature verification failed: ", e)
